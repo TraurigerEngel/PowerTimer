@@ -166,6 +166,12 @@ impl Core {
             now:Local::now().format("%H:%M:%S").to_string(),warning_remaining:self.warning_remaining,
             remaining_seconds,config_directory:dir.to_string_lossy().into_owned() }
     }
+    fn executing(&mut self) {
+        self.ready("Выполнение действия");
+        self.phase="executing".into();
+        self.pill="ВЫПОЛНЕНИЕ".into();
+    }
+    fn occupied(&self)->bool { self.plan.is_some() || self.phase=="executing" }
     fn ready(&mut self,status:&str) {
         self.plan=None;self.phase="ready".into();self.status=status.into();
         self.detail="Выберите действие и условие, затем запустите таймер".into();self.pill="ГОТОВО".into();
@@ -354,7 +360,7 @@ fn update_settings(engine:State<'_,Engine>, config:Config)->Result<Snapshot,Stri
 fn start_timer(app:tauri::AppHandle,engine:State<'_,Engine>,config:Config)->Result<Snapshot,String>{
     let plan=start_plan(&config)?;
     let mut core=engine.core.lock().unwrap();
-    if core.plan.is_some(){return Err("Таймер уже активен".into());}
+    if core.occupied(){return Err("Таймер уже активен".into());}
     save_ini(&engine.dir.join("config.ini"),&config)?;
     log_event(&engine.dir,config.logging,&format!("Таймер запущен: {} / {}",action_name(&config.action),config.trigger));
     core.config=config;core.plan=Some(plan);core.phase="running".into();core.pill="АКТИВЕН".into();
@@ -363,6 +369,7 @@ fn start_timer(app:tauri::AppHandle,engine:State<'_,Engine>,config:Config)->Resu
 }
 fn cancel_internal(app:&tauri::AppHandle)->Result<(),String>{
     let engine=app.state::<Engine>();let mut core=engine.core.lock().unwrap();
+    if core.phase=="executing" { return Err("Действие уже выполняется".into()); }
     if core.plan.is_none(){return Ok(());}
     log_event(&engine.dir,core.config.logging,"Таймер отменён пользователем");
     core.ready("Таймер отменён");drop(core);broadcast(app);Ok(())
@@ -390,7 +397,7 @@ fn resolve_warning(app:tauri::AppHandle,proceed:bool)->Result<(),String>{
     let plan=core.plan.as_ref().ok_or("Таймер не активен")?;
     if plan.warning_deadline.is_none(){return Err("Предупреждение не активно".into());}
     let config=plan.config.clone();
-    core.ready(if proceed {"Выполнение действия"} else {"Действие отменено"});
+    if proceed {core.executing();} else {core.ready("Действие отменено");}
     if !proceed{log_event(&engine.dir,config.logging,"Отменено в предупреждении");}
     drop(core);
     if proceed{perform(&app,config);}else{broadcast(&app);}
@@ -410,11 +417,26 @@ fn close_main(app:tauri::AppHandle)->Result<(),String>{
     else {log_active_exit(&app);app.exit(0);Ok(())}
 }
 
-fn tick(app:&tauri::AppHandle) {
+// Do not treat missed samples as uninterrupted low CPU or a visible warning.
+fn after_gap(plan:&mut Plan,now:Instant,gap:Duration)->bool {
+    if gap < Duration::from_secs(3) { return false; }
+    plan.cpu_below_since=None;
+    if let Some(end)=plan.warning_deadline {
+        plan.warning_deadline=Some(end.max(now+Duration::from_secs(5)));
+        return true;
+    }
+    false
+}
+
+fn tick(app:&tauri::AppHandle,last:&mut Instant) {
     let engine=app.state::<Engine>();
     let cpu_times=native::cpu_times();let idle=native::idle_seconds();
     let mut wake=false;let mut action=None::<Config>;
     let mut core=engine.core.lock().unwrap();
+    let now=Instant::now();
+    let gap=now.saturating_duration_since(*last);
+    *last=now;
+    if gap>=Duration::from_secs(3) {core.cpu_previous=None;core.cpu=None;}
     core.idle_seconds=idle;
     if let Some((i,k,u))=cpu_times {
         if let Some((pi,pk,pu))=core.cpu_previous {
@@ -425,7 +447,8 @@ fn tick(app:&tauri::AppHandle) {
     } else {core.cpu=None;core.cpu_previous=None;}
     let cpu=core.cpu;
     if let Some(mut plan)=core.plan.take(){
-        let now=Instant::now();let mut triggered=false;
+        wake=after_gap(&mut plan,now,gap);
+        let mut triggered=false;
         if let Some(warning_deadline)=plan.warning_deadline {
             let remaining=warning_deadline.saturating_duration_since(now).as_secs_f64();
             core.warning_remaining=remaining.ceil() as u32;
@@ -483,6 +506,7 @@ fn tick(app:&tauri::AppHandle) {
             }else{core.plan=Some(plan);}
         }
     }
+    if action.is_some(){core.executing();}
     let snap=core.snapshot(&engine.dir);drop(core);
     let _=app.emit("timer-update",snap);
     if wake{show_window(app);}
@@ -500,7 +524,7 @@ pub fn run(){
         .plugin(tauri_plugin_single_instance::init(|app,_,_|show_window(app)))
         .setup(|app| {
             let dir=get_config_path();let config=read_ini(&dir.join("config.ini"));
-            log_event(&dir,config.logging,"Запуск PowerTimer 0.8.0 RC3 (Tauri)");
+            log_event(&dir,config.logging,"Запуск PowerTimer 0.8.0 HF1 Preview (Tauri)");
             app.manage(Engine {dir,core:Mutex::new(Core {
                 config,plan:None,phase:"ready".into(),status:"Таймер не запущен".into(),
                 detail:"Выберите действие и условие, затем запустите таймер".into(),
@@ -523,9 +547,12 @@ pub fn run(){
             if let Some(icon)=app.default_window_icon(){tray=tray.icon(icon.clone());}
             tray.build(app)?;
             let handle=app.handle().clone();
-            thread::Builder::new().name("power-timer-engine".into()).spawn(move ||loop {
+            thread::Builder::new().name("power-timer-engine".into()).spawn(move ||{
+                let mut last=Instant::now();
+                loop {
                 thread::sleep(Duration::from_millis(500));
-                tick(&handle);
+                tick(&handle,&mut last);
+                }
             }).map_err(|e|io::Error::other(format!("Ошибка запуска таймера: {e}")))?;
             Ok(())
         })
@@ -555,6 +582,23 @@ pub fn run(){
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test] fn gap_resets_streak_and_protects_warning(){
+        let now=Instant::now();
+        let mut p=start_plan(&Config::default()).unwrap();
+        p.warning_deadline=Some(now);
+        p.cpu_below_since=Some(now);
+        assert!(!after_gap(&mut p,now,Duration::from_millis(500)));
+        assert_eq!(p.warning_deadline,Some(now));
+        assert!(after_gap(&mut p,now,Duration::from_secs(30)));
+        assert_eq!(p.warning_deadline,Some(now+Duration::from_secs(5)));
+        assert!(p.cpu_below_since.is_none());
+        p.warning_deadline=Some(now+Duration::from_secs(20));
+        after_gap(&mut p,now,Duration::from_secs(4));
+        assert_eq!(p.warning_deadline,Some(now+Duration::from_secs(20)));
+        p.warning_deadline=None;
+        assert!(!after_gap(&mut p,now,Duration::from_secs(30)));
+        assert!(p.warning_deadline.is_none());
+    }
     #[test] fn clock_check(){assert!(parse_clock("23:00:00").is_some());assert!(parse_clock("25:00").is_none());assert!(parse_clock("12:99").is_none());}
     #[test] fn safe_defaults(){let c=Config::default();assert!(c.test_mode);assert!(valid_action(&c.action));assert!(validate(&c).is_ok());}
     #[test] fn preserve_legacy(){let dir=std::env::temp_dir().join(format!("ptm-test-{}",std::process::id()));let _=fs::create_dir_all(&dir);let f=dir.join("config.ini");
@@ -614,6 +658,12 @@ mod tests {
             progress:50.0,cpu:None,idle_seconds:None,cpu_previous:None,warning_remaining:5};
         c.ready("Отменён");assert!(c.plan.is_none());assert_eq!(c.progress,0.0);
         assert_eq!(c.warning_remaining,0);assert_eq!(c.phase,"ready");
+        assert!(!c.occupied());
+        c.executing();
+        assert!(c.occupied());
+        assert!(c.plan.is_none());
+        c.ready("done");
+        assert!(!c.occupied());
     }
 
     #[test] fn fixed_deadline_warning_keeps_counting_without_jump(){

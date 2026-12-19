@@ -38,7 +38,6 @@ svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 .tray-button:focus-visible{outline:2px solid #a78af0;outline-offset:-2px}
 .tray-separator{margin:4px 8px;height:1px;background:#302a3b}
 
-@media(prefers-reduced-motion:reduce){.tray-button{transition:none!important;transform:none!important}}
 
 /* 0.7.6 compact two-action tray menu, official app icon. */
 .brand-icon{border:none;background:none;border-radius:9px;overflow:hidden;padding:0}

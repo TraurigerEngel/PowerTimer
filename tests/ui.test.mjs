@@ -86,7 +86,7 @@ test('larger UI font sizes and buttons preserve local Inter',()=>{
 });
 
 
-test('buttons behave like the earlier apps: hover, press, keyboard focus and reduced motion',()=>{
+test('buttons behave like the earlier apps: hover, press, keyboard focus independent of Windows motion settings',()=>{
   const css=readFileSync(new URL('../ui/style.css',import.meta.url),'utf8');
   assert.match(css,/@media \(hover:hover\) and \(pointer:fine\)/);
   assert.match(css,/\.action-option:not\(:disabled\):active/);
@@ -94,7 +94,7 @@ test('buttons behave like the earlier apps: hover, press, keyboard focus and red
   assert.match(css,/\.btn:not\(:disabled\):active/);
   assert.match(css,/\.window-button\{[^}]*transform:none!important/);
   assert.match(css,/button:focus-visible/);
-  assert.match(css,/@media \(prefers-reduced-motion:reduce\)/);
+  assert.doesNotMatch(css,/prefers-reduced-motion/);
 });
 test('modal Enter always operates focused button, and keyboard navigation stays in modal',()=>{
   assert.match(js,/warningReturnFocus/);
@@ -266,10 +266,10 @@ test('0.8.0 RC native close path does not retain the mutex while logging exit',(
   assert.match(rust,/else\{log_active_exit\(app\); \}/);
 });
 
-test('RC2 has continuous progress interpolation with reduced-motion support',()=>{
+test('RC2 has continuous progress interpolation independent of Windows motion settings',()=>{
   const css=readFileSync(new URL('../ui/style.css',import.meta.url),'utf8');
   assert.match(css,/\.progress-track>div\{transition:width 650ms linear/);
-  assert.match(css,/@media \(prefers-reduced-motion:reduce\)\{\.progress-track>div\{transition:none!important/);
+  assert.doesNotMatch(css,/prefers-reduced-motion/);
   assert.match(js,/\$\('progress'\)\.style\.width=progress\+'%'/);
 });
 test('RC2 warning never unconditionally sets Rust progress to 100',()=>{
@@ -348,4 +348,13 @@ test('RC5 recolors only Start Timer and keeps readable text contrast',()=>{
     const ratio=(luminance('#f7f5fc')+.05)/(luminance(bg)+.05);
     assert.ok(ratio>=4.5, `Text contrast should be >=4.5:1 on ${bg}, got ${ratio}`);
   }
+});
+
+test('HF1 keeps native actions guarded and test mode explicit',()=>{
+  assert.match(js,/s\.config\.testMode\?'Завершить тест'/);
+  assert.match(js,/busy\|\|executing\|\|!s/);
+  assert.match(rust,/if core\.occupied\(\)/);
+  assert.match(rust,/if action\.is_some\(\)\{core\.executing\(\);\}/);
+  assert.match(rust,/if config\.test_mode \{Ok\(\(\)\)\} else \{native::power_action/);
+  assert.doesNotMatch(readFileSync(new URL('../ui/tray.css',import.meta.url),'utf8'),/prefers-reduced-motion/);
 });

@@ -134,10 +134,6 @@ button:focus-visible{outline:2px solid rgba(190,151,255,.76);outline-offset:2px}
 .switch input:disabled+span{opacity:.55;box-shadow:none}
 .setting-line:has(input:disabled){cursor:not-allowed;opacity:.65}
 .setting-line:has(input:disabled) .switch input{cursor:not-allowed}
-@media (prefers-reduced-motion:reduce){
-  .action-option,.trigger-option,.preset-row button,.stepper button,.btn,.window-button,
-  .switch span,.switch span:after{transition:none!important;transform:none!important}
-}
 
 /* Drag decorative titlebar artwork as one region; controls remain clickable. */
 .titlebar .titlebar-clock svg{pointer-events:none}
@@ -161,7 +157,6 @@ button:focus-visible{outline:2px solid rgba(190,151,255,.76);outline-offset:2px}
 /* RC2: each Rust tick arrives roughly every 500ms. Slightly overlapping linear
    interpolation keeps the progress bar moving without stair-step pauses. */
 .progress-track>div{transition:width 650ms linear;will-change:width}
-@media (prefers-reduced-motion:reduce){.progress-track>div{transition:none!important;will-change:auto}}
 
 
 /* 0.8.0 RC3 — Monochrome base with intentionally limited violet/pink/gold accents.

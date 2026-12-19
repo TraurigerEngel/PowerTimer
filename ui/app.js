@@ -36,11 +36,12 @@ function renderConfig(c){
 }
 function updateAvailability(s){
   const active=s && (s.phase==='running'||s.phase==='warning');
+  const executing=s?.phase==='executing';
   const isWarning=s?.phase==='warning';
   // No click-while-busy races: action/trigger/preset/number controls stay frozen
   // during IPC operations, not just while the timer is running.
-  document.querySelectorAll('.action-option,.trigger-option,.trigger-fields input,.trigger-fields button,[data-preset],#warning-seconds,.warning-stepper button,#test-mode').forEach(el=>el.disabled=Boolean(active)||busy);
-  $('start-btn').disabled=Boolean(active)||!invoke||busy;
+  document.querySelectorAll('.action-option,.trigger-option,.trigger-fields input,.trigger-fields button,[data-preset],#warning-seconds,.warning-stepper button,#test-mode').forEach(el=>el.disabled=Boolean(active)||busy||executing);
+  $('start-btn').disabled=Boolean(active)||!invoke||busy||executing||!s;
   $('cancel-btn').disabled=!active||busy;
   $('warning-cancel').disabled=busy;$('warning-accept').disabled=busy;
   // Tray/log toggles remain adjustable, mirroring v0.6.1.
@@ -48,6 +49,9 @@ function updateAvailability(s){
   warningOpen=Boolean(isWarning);
   $('warning-modal').classList.toggle('is-hidden',!isWarning);
   if(isWarning){
+    $('warning-title').textContent=s.config.testMode?'Тестовый режим. Действие не выполнится':'Скоро будет выполнено действие';
+    $('warning-accept').textContent=s.config.testMode?'Завершить тест':'Выполнить сейчас';
+    document.querySelector('.countdown-caption').textContent=s.config.testMode?'секунд до завершения теста':'секунд до автоматического выполнения';
     $('warning-action').textContent=ACTIONS[s.config.action]||'Системное действие';
     $('warning-countdown').textContent=String(s.warningRemaining);
     if(!wasWarning){
