@@ -160,7 +160,7 @@ test('PowerTimer brand, bundled icon and renamed executable',()=>{
   const cargo=readFileSync(new URL('../src-tauri/Cargo.toml',import.meta.url),'utf8');
   const main=readFileSync(new URL('../src-tauri/src/main.rs',import.meta.url),'utf8');
   assert.equal(conf.productName,'PowerTimer');
-  assert.equal(conf.version,'0.8.0');
+  assert.equal(conf.version,'0.8.1');
   assert.equal(conf.app.windows[0].title,'PowerTimer');
   assert.match(cargo,/name = "powertimer"/);
   assert.match(cargo,/name = "powertimer_lib"/);

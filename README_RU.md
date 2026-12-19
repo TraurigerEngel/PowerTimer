@@ -1,6 +1,6 @@
-# PowerTimer 0.8.0 — исходная инструкция сборки
+# PowerTimer 0.8.1 — исходная инструкция сборки
 
-Исходники подготовлены на базе подтверждённой **RC5**. Работа таймера и утверждённый интерфейс не менялись; изменены только версия и релизная инфраструктура.
+В основе выпуска лежит проверенная сборка HF1 для PowerTimer 0.8.0.
 
 ## Как собрать финальный выпуск в Windows 11
 
@@ -12,9 +12,9 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\MAKE-FINAL-RELEASE.ps
 
 Скрипт устанавливает npm-зависимости, запускает проверки JavaScript и Rust, компилирует EXE и формирует в проекте:
 
-- `Release\PowerTimer_0.8.0_Stable\PowerTimer.exe` — один EXE.
-- `Artifacts\PowerTimer_0.8.0_Stable_Portable.zip`.
-- `Artifacts\PowerTimer_0.8.0_Stable_Source.zip`.
+- `Release\PowerTimer_0.8.1_Stable\PowerTimer.exe` — один EXE.
+- `Artifacts\PowerTimer_0.8.1_Stable_Portable.zip`.
+- `Artifacts\PowerTimer_0.8.1_Stable_Source.zip`.
 - `Artifacts\SHA256SUMS.txt` и `RELEASE-METADATA.json`.
 
 Архив исходников собирается из локальных файлов проекта. В GitHub-редакции бинарные web-шрифты отсутствуют; используется установленный Inter либо системный шрифт. В ZIP не включаются `node_modules`, `target`, журналы и настройки.

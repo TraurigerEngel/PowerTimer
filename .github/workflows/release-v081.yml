@@ -1,0 +1,85 @@
+name: PowerTimer v0.8.1 Stable
+on:
+  push:
+    branches: [release/v0.8.1]
+    paths: ['.github/workflows/release-v081.yml']
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: cargo test --locked --manifest-path src-tauri/Cargo.toml --lib
+  windows:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.x'
+      - run: npm ci --no-fund --no-audit --ignore-scripts --include=optional
+      - run: npm run check
+      - run: npm run build
+      - shell: pwsh
+        run: |
+          New-Item -ItemType Directory Preview
+          Copy-Item src-tauri/target/release/powertimer.exe Preview/PowerTimer.exe
+          Get-FileHash Preview/PowerTimer.exe | Format-List
+          $app = Start-Process ./Preview/PowerTimer.exe -PassThru
+          try {
+            Start-Sleep -Seconds 7
+            $app.Refresh()
+            if ($app.HasExited -or !$app.Responding -or $app.MainWindowHandle -eq 0) { throw 'No responsive native window' }
+          } finally {
+            if (!$app.HasExited) { $app.Kill() }
+          }
+      - name: Pack and verify archives
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory out | Out-Null
+          Compress-Archive Preview/PowerTimer.exe out/PowerTimer_v0.8.1_Stable_Portable.zip
+          git archive --format=zip --output=out/PowerTimer_v0.8.1_Stable_Source.zip HEAD
+          if ($LASTEXITCODE) {throw 'Source archive failed'}
+          Expand-Archive out/PowerTimer_v0.8.1_Stable_Portable.zip checkPortable
+          Expand-Archive out/PowerTimer_v0.8.1_Stable_Source.zip checkSource
+          if ((Get-ChildItem checkPortable -Recurse -Force).Count -ne 1) {throw 'Unexpected portable contents'}
+          if ((Get-FileHash checkPortable/PowerTimer.exe).Hash -ne (Get-FileHash Preview/PowerTimer.exe).Hash) {throw 'Wrong executable'}
+          if (Get-ChildItem checkSource -File -Recurse -Force -Include *.log,config.ini,*.exe,*.tmp) {throw 'Unexpected file in sources'}
+          Push-Location checkSource
+          npm run check
+          if ($LASTEXITCODE) {throw 'Invalid sources'}
+          Pop-Location
+          Get-ChildItem out/*.zip | ForEach-Object { (Get-FileHash $_.FullName).Hash.ToLowerInvariant() + '  ' + $_.Name } | Set-Content out/SHA256SUMS.txt -Encoding ascii
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-v081
+          path: out/*
+          if-no-files-found: error
+  release:
+    needs: [windows, tests]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-v081
+          path: out
+      - name: Publish stable
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd out
+          sha256sum -c SHA256SUMS.txt
+          gh release create v0.8.1 *.zip SHA256SUMS.txt --target "$GITHUB_SHA" --title 'PowerTimer v0.8.1 Stable' --notes-file ../RELEASE_NOTES_0.8.1.md --latest
+          gh release download v0.8.1 -D check
+          cd check
+          sha256sum -c SHA256SUMS.txt

@@ -31,7 +31,7 @@ function Assert-WindowsGuiExe([string]$ExePath) {
 $manifest=Join-Path $PSScriptRoot 'src-tauri\Cargo.toml'
 $exe=Join-Path $PSScriptRoot 'src-tauri\target\release\powertimer.exe'
 $cfg=Get-Content -LiteralPath (Join-Path $PSScriptRoot 'src-tauri\tauri.conf.json') -Raw | ConvertFrom-Json
-if ($cfg.version -ne '0.8.0' -or $cfg.productName -ne 'PowerTimer') { throw 'Unexpected Tauri version or product name.' }
+if ($cfg.version -ne '0.8.1' -or $cfg.productName -ne 'PowerTimer') { throw 'Unexpected Tauri version or product name.' }
 foreach ($name in @('node','npm.cmd','rustc','cargo')) {
   if (-not (Get-Command $name -ErrorAction SilentlyContinue)) { throw "$name is missing." }
 }

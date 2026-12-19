@@ -1,10 +1,10 @@
 # PowerTimer ⏱️
 
-**PowerTimer v0.8.0 Stable** · Windows 11 x64 · Tauri 2 / Rust
+**PowerTimer v0.8.1 Stable** · Windows 11 x64 · Tauri 2 / Rust
 
 Портативный таймер системных действий Windows с современным тёмным интерфейсом, режимом предварительной проверки и управлением через системный трей.
 
-**[Скачать PowerTimer v0.8.0](https://github.com/TraurigerEngel/PowerTimer/releases/tag/v0.8.0)** · [Описание релиза](RELEASE_NOTES_0.8.0.md) · [Проверки Windows](QA_WINDOWS_RU.md)
+**[Скачать PowerTimer v0.8.1](https://github.com/TraurigerEngel/PowerTimer/releases/tag/v0.8.1)** · [Описание релиза](RELEASE_NOTES_0.8.1.md) · [Проверки Windows](QA_WINDOWS_RU.md)
 
 ## Возможности
 
@@ -19,11 +19,11 @@
 
 ## Установка
 
-1. Откройте [релиз v0.8.0 Stable](https://github.com/TraurigerEngel/PowerTimer/releases/tag/v0.8.0).
-2. Скачайте **`PowerTimer_v0.8.0_Stable_Portable.zip`**.
+1. Откройте [релиз v0.8.1 Stable](https://github.com/TraurigerEngel/PowerTimer/releases/tag/v0.8.1).
+2. Скачайте **`PowerTimer_v0.8.1_Stable_Portable.zip`**.
 3. Распакуйте его в отдельную папку и запустите **`PowerTimer.exe`**.
 
-Проверка Portable на Windows 11 подтверждена пользователем. Для безопасного знакомства с функциями используйте тестовый режим.
+Для обновления завершите PowerTimer через трей и замените только PowerTimer.exe. Сохраните config.ini.
 
 Готовый EXE не требует установленного Node.js или Rust, но использует **Microsoft WebView2 Runtime**. При переносе настроек сохраняйте свой `config.ini` отдельно.
 
@@ -52,7 +52,7 @@ npm.cmd run build
 .\MAKE-FINAL-RELEASE.ps1
 ```
 
-Сборка из опубликованных исходников использует **Inter, установленный в Windows**, либо системный шрифт. Шрифтовые бинарные файлы не входят в GitHub-копию; это может немного отличаться по типографике от готового оригинального EXE. Готовый EXE для GitHub Release сохранён без изменений.
+Программа использует установленный в Windows шрифт Inter или системный шрифт.
 
 ## Конфиденциальность и файлы пользователя
 
@@ -60,7 +60,7 @@ npm.cmd run build
 
 ## Документация
 
-- [RELEASE_NOTES_0.8.0.md](RELEASE_NOTES_0.8.0.md) — возможности релиза.
+- [RELEASE_NOTES_0.8.1.md](RELEASE_NOTES_0.8.1.md) — возможности релиза.
 - [RELEASE-CHECKLIST.md](RELEASE-CHECKLIST.md) — что проверять перед публикацией.
 - [QA_WINDOWS_RU.md](QA_WINDOWS_RU.md) — безопасная проверка в Windows.
 - [AUDIT_RU.md](AUDIT_RU.md) — исторический технический аудит RC1.
@@ -68,4 +68,4 @@ npm.cmd run build
 
 ---
 
-**PowerTimer v0.8.0 Stable** · Windows 11 x64 · Portable
+**PowerTimer v0.8.1 Stable** · Windows 11 x64 · Portable

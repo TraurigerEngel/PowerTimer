@@ -50,7 +50,7 @@ function Verify-Zip([string]$Zip,[string]$Kind) {
   } finally { $z.Dispose() }
 }
 
-$releaseName='PowerTimer_0.8.0_Stable'
+$releaseName='PowerTimer_0.8.1_Stable'
 $releaseDir=Join-Path $PSScriptRoot ('Release\'+$releaseName)
 $artifactDir=Join-Path $PSScriptRoot 'Artifacts'
 $stageDir=Join-Path $PSScriptRoot ('.pt-release-stage-'+[guid]::NewGuid().ToString('N'))
@@ -62,11 +62,11 @@ $exe=Join-Path $PSScriptRoot 'src-tauri\target\release\powertimer.exe'
 if ((Test-Path -LiteralPath $releaseDir) -or (Test-Path -LiteralPath $artifactDir)) {
   throw 'Release/Artifacts already exist; refusing to overwrite. Use a fresh source folder for another build.'
 }
-Write-Host '=== PowerTimer 0.8.0 Stable - final release ===' -ForegroundColor Magenta
+Write-Host '=== PowerTimer 0.8.1 Stable - final release ===' -ForegroundColor Magenta
 if ($SkipBuild) {
   Write-Host 'Packaging previously compiled EXE (no rebuild)...' -ForegroundColor Cyan
   $cfg=Get-Content -LiteralPath (Join-Path $PSScriptRoot 'src-tauri\tauri.conf.json') -Raw | ConvertFrom-Json
-  if ($cfg.version -ne '0.8.0' -or $cfg.productName -ne 'PowerTimer') {
+  if ($cfg.version -ne '0.8.1' -or $cfg.productName -ne 'PowerTimer') {
     throw 'Unexpected Tauri version or product name; refusing to package.'
   }
   if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw "Release EXE does not exist: $exe" }
@@ -110,7 +110,7 @@ try {
   }
   foreach ($name in @('.gitignore','package.json','package-lock.json','Build-Windows.cmd',
       'BUILD-RELEASE.ps1','MAKE-FINAL-RELEASE.ps1','README_RU.md','RELEASE-CHECKLIST.md',
-      'RELEASE_NOTES_0.8.0.md','LICENSE.txt','AUDIT_RU.md','QA_WINDOWS_RU.md','RC2_PROGRESS_RU.md')) {
+      'RELEASE_NOTES_0.8.1.md','LICENSE.txt','AUDIT_RU.md','QA_WINDOWS_RU.md','RC2_PROGRESS_RU.md')) {
     $from=Join-Path $PSScriptRoot $name
     if (Test-Path -LiteralPath $from) { Copy-Item -LiteralPath $from -Destination (Join-Path $sourceStage $name) -Force }
   }
@@ -130,7 +130,7 @@ try {
     "$hashZipPortable  $([IO.Path]::GetFileName($portableZip))",
     "$hashZipSource  $([IO.Path]::GetFileName($sourceZip))"
   ) | Set-Content -LiteralPath (Join-Path $artifactStage 'SHA256SUMS.txt') -Encoding ASCII
-  [ordered]@{ product='PowerTimer';version='0.8.0';channel='Stable';buildDate=(Get-Date).ToString('o');portableExe='PowerTimer.exe';portableSha256=$hashExe;portableZipSha256=$hashZipPortable;sourceZipSha256=$hashZipSource;webView2RuntimeRequired=$true } |
+  [ordered]@{ product='PowerTimer';version='0.8.1';channel='Stable';buildDate=(Get-Date).ToString('o');portableExe='PowerTimer.exe';portableSha256=$hashExe;portableZipSha256=$hashZipPortable;sourceZipSha256=$hashZipSource;webView2RuntimeRequired=$true } |
     ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $artifactStage 'RELEASE-METADATA.json') -Encoding UTF8
 
   $releaseRoot=Join-Path $PSScriptRoot 'Release'

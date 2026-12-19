@@ -1,6 +1,6 @@
 [package]
 name = "powertimer"
-version = "0.8.0"
+version = "0.8.1"
 description = "PowerTimer — Tauri Edition"
 authors = ["PowerTimer contributors"]
 license = "MIT"

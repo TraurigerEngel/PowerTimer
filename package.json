@@ -1,7 +1,7 @@
 {
   "name": "powertimer-tauri",
   "private": true,
-  "version": "0.8.0",
+  "version": "0.8.1",
   "description": "PowerTimer — portable Windows timer with Tauri 2",
   "scripts": {
     "dev": "tauri dev",

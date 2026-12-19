@@ -101,7 +101,7 @@ fn read_ini(path:&PathBuf)->Config {
 fn save_ini(path:&PathBuf,c:&Config)->Result<(),String> {
     let a=match c.action.as_str(){"shutdown"=>"Выключить компьютер","restart"=>"Перезагрузить компьютер","lock"=>"Заблокировать компьютер",_=>"Выйти из учётной записи"};
     let t=match c.trigger.as_str(){"interval"=>"Через интервал","clock"=>"В указанное время","idle"=>"После бездействия",_=>"Когда CPU ниже порога"};
-    let content=format!("# PowerTimer v0.8.0 RC3 portable settings\nAction={a}\nTrigger={t}\nIntervalHours={}\nIntervalMinutes={}\nIntervalSeconds={}\nTargetTime={}\nIdleMinutes={}\nCpuThreshold={}\nCpuSeconds={}\nWarningSeconds={}\nTestMode={}\nMinimizeToTray={}\nLogging={}\n",
+    let content=format!("# PowerTimer v0.8.1 Stable portable settings\nAction={a}\nTrigger={t}\nIntervalHours={}\nIntervalMinutes={}\nIntervalSeconds={}\nTargetTime={}\nIdleMinutes={}\nCpuThreshold={}\nCpuSeconds={}\nWarningSeconds={}\nTestMode={}\nMinimizeToTray={}\nLogging={}\n",
         c.hours,c.minutes,c.seconds,c.target_time,c.idle_minutes,c.cpu_threshold,c.cpu_seconds,c.warning_seconds,c.test_mode,c.minimize_to_tray,c.logging);
     // Write and flush next to the destination, then atomically replace it.
     // A crash while writing must not truncate the last valid config.ini.
@@ -524,7 +524,7 @@ pub fn run(){
         .plugin(tauri_plugin_single_instance::init(|app,_,_|show_window(app)))
         .setup(|app| {
             let dir=get_config_path();let config=read_ini(&dir.join("config.ini"));
-            log_event(&dir,config.logging,"Запуск PowerTimer 0.8.0 HF1 Preview (Tauri)");
+            log_event(&dir,config.logging,"Запуск PowerTimer 0.8.1 Stable (Tauri)");
             app.manage(Engine {dir,core:Mutex::new(Core {
                 config,plan:None,phase:"ready".into(),status:"Таймер не запущен".into(),
                 detail:"Выберите действие и условие, затем запустите таймер".into(),
